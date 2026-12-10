@@ -1,7 +1,5 @@
 #include "entry.h"
 
-// TODO: work on logic that either loops back to ask for another input or return where it wont create a new entry
-
 void Entry::CopyToArray(std::span<char> dest, std::string &src) {
     if(src.size() >= dest.size()) {
         throw std::runtime_error("Destination std::array is too small to perform copy.\n");
@@ -12,8 +10,16 @@ void Entry::CopyToArray(std::span<char> dest, std::string &src) {
 
 }
 
-Entry::Entry(std::array<char, kMaxTitleSize> title, std::array<char, kMaxBodySize> body, std::array<char, kMaxDateSize> date) {
-    this->title_ = title;
-    this->body_ = body;
-    this->date_ = date;
+void Entry::SetUtc() {
+    try
+    {
+        const auto now = std::chrono::zoned_time{std::chrono::current_zone(), std::chrono::system_clock::now()};
+        std::string date_fmt = std::format("{:%F} {:%H:%M}", now, now);
+
+        this->CopyToArray(this->date_, date_fmt);
+    }
+    catch(const std::exception& e)
+    {
+        std::cerr << e.what() << '\n';
+    }
 }

@@ -1,21 +1,25 @@
 #ifndef ENTRY_H
 #define ENTRY_H
 
-#include <iostream>
 #include <array>
+#include <chrono>
+#include <format>
+#include <iostream>
 #include <span>
 #include <string>
 
 class Entry {
     public:
-        static constexpr std::size_t kMaxTitleSize { 64 };
-        static constexpr std::size_t kMaxBodySize { 256 };
-        static constexpr std::size_t kMaxDateSize { 16 };
+        static constexpr std::size_t kMaxTitleSize { 256 };
+        static constexpr std::size_t kMaxBodySize { 3584 };
+        static constexpr std::size_t kMaxDateSize { 256 };
 
-        Entry() {}
-        Entry(std::array<char, kMaxTitleSize> title, std::array<char, kMaxBodySize> body, std::array<char, kMaxDateSize> date);
+        Entry() { this->SetUtc(); }
+        Entry(std::array<char, kMaxTitleSize> title, std::array<char, kMaxBodySize> body, std::array<char, kMaxDateSize> date):
+            title_{ title }, body_{ body }, date_{ date } {};
 
         static constexpr std::size_t kMaxRecordSize { kMaxTitleSize + kMaxBodySize + kMaxDateSize };
+        void SetUtc();
 
         void set_title(std::string title) { CopyToArray(this->title_, title); };
         void set_body(std::string body) { CopyToArray(this->body_, body); };
