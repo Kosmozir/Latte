@@ -1,7 +1,10 @@
 #include <iostream>
+#include <entry.h>
+
+static constexpr std::size_t kMaxTitleSize = { 64 };
 
 int main() {
-    std::cout << "Latte" << std::endl;
+    
 
     return 0;
 }
