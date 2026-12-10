@@ -1,16 +1,16 @@
-#include "todo.h"
+#include "notebook.h"
 
-Todo::Todo() {
+Notebook::Notebook() {
     try {
         std::filesystem::create_directories(this->kConfigDirectory);
     }
     catch(std::filesystem::filesystem_error &e) {
         std::cerr << "failed to create directory: " << e.what() << std::endl;
-        exit(static_cast<int>(Todo::StatusCode::kFatal));
+        exit(static_cast<int>(Notebook::StatusCode::kFatal));
     }
 }
 
-Todo::StatusCode Todo::NewEntry(std::string entry_title = "Undefined") {
+Notebook::StatusCode Notebook::NewRecord(std::string entry_title = "Untitled") {
     std::string tmp_fd { "/tmp/.out." + std::to_string(getpid()) };
     std::string cmd { "/usr/bin/nano " + tmp_fd };
     system(cmd.c_str());
@@ -19,40 +19,44 @@ Todo::StatusCode Todo::NewEntry(std::string entry_title = "Undefined") {
     if(tmp_read.is_open()) {
         Entry new_entry;
         std::string content {};
-        std::getline(tmp_read, content);
         
         new_entry.set_title(entry_title);
-        new_entry.set_body(content);
-        
+
+        std::string body { std::istreambuf_iterator<char>(tmp_read), std::istreambuf_iterator<char>() };
+
+        new_entry.set_body(body);
         this->entry_list_.push_back(new_entry);
 
         tmp_read.close();
     }
 
     unlink(tmp_fd.c_str());
-    return Todo::StatusCode::kOk;
+    return Notebook::StatusCode::kOk;
 }
 
 // As of now only deletes the first entry of the list
-Todo::StatusCode Todo::DeleteEntry()
-{
+Notebook::StatusCode Notebook::DeleteRecord(std::size_t record_loc) {
     try {
         if(this->entry_list_.begin() == this->entry_list_.end()) 
             throw std::runtime_error("List is empty, nothing to do.");
         
-        this->entry_list_.erase(this->entry_list_.begin());
+        this->entry_list_.erase(this->entry_list_.begin() + record_loc);
     }
 
     catch(const std::runtime_error& e) {
         std::cerr << e.what() << std::endl;
-        return Todo::StatusCode::kRetry;
+        return Notebook::StatusCode::kRetry;
     }
 
-    return Todo::StatusCode::kOk;
+    catch(const std::out_of_range& e) {
+        std::cerr << "Failed to delete, note does not exist." << std::endl;
+        return Notebook::StatusCode::kRetry;
+    }
+
+    return Notebook::StatusCode::kOk;
 }
 
-// Refine this later when you get to it
-void Todo::ViewEntries() {
+void Notebook::PrintSimple() {
     if(this->entry_list_.empty()) {
         std::cout << "List is empty." << std::endl;
         return;
@@ -60,8 +64,8 @@ void Todo::ViewEntries() {
 
     std::vector<std::vector<std::string>> table_data {};
 
-    for(Entry entry: this->entry_list_) {
-        table_data.push_back({entry.get_title().data(), " ",entry.get_date().data()});
+    for(std::size_t itr = 0; itr < this->entry_list_.size(); itr++) {
+        table_data.push_back({ this->entry_list_.at(itr).get_title().data(), " ", this->entry_list_.at(itr).get_date().data(), std::to_string(itr) });
     }
 
     auto table = Table(table_data);
@@ -76,11 +80,21 @@ void Todo::ViewEntries() {
     std::cout << std::endl;
 }
 
-Todo::StatusCode Todo::Serialize() {
+void Notebook::PrintRecord(std::size_t record_loc) {
+    try {
+        std::cout << this->entry_list_.at(record_loc).get_body().data() << std::endl;
+    }
+
+    catch(const std::out_of_range& e) {
+        std::cout << "Specified note does not exist." << std::endl;
+    }
+}
+
+Notebook::StatusCode Notebook::Serialize() {
     std::ofstream file(this->kSaveFile, std::ios::binary);
     if(!file.is_open()) {
         std::cerr << "error: failed to open file for writing." << std::endl;
-        return Todo::StatusCode::kFatal;
+        return Notebook::StatusCode::kFatal;
     }
 
     std::size_t max_size = this->entry_list_.size() * Entry::kMaxRecordSize;
@@ -104,14 +118,14 @@ Todo::StatusCode Todo::Serialize() {
 
     file.close();
 
-    return Todo::StatusCode::kOk;
+    return Notebook::StatusCode::kOk;
 }
 
-Todo::StatusCode Todo::Desearalize() {
+Notebook::StatusCode Notebook::Desearalize() {
     std::ifstream infile(this->kSaveFile, std::ios::binary);
     if(!infile.is_open()) {
         std::cerr << "error: failed to open file for reading." << std::endl;
-        return Todo::StatusCode::kFatal;
+        return Notebook::StatusCode::kFatal;
     }
 
     std::array<char, Entry::kMaxRecordSize> record_buf {};
@@ -133,10 +147,11 @@ Todo::StatusCode Todo::Desearalize() {
 
     infile.close();
 
-    return Todo::StatusCode::kOk;
+    return Notebook::StatusCode::kOk;
 }
 
-void Todo::ModeInteractive() {
+/*
+void Notebook::ModeInteractive() {
     char char_buf {};
 
     do {
@@ -162,7 +177,6 @@ void Todo::ModeInteractive() {
                     break;
                 
                 case static_cast<char>(Todo::Interactive::kDelete):
-                    this->DeleteEntry();
                     break;
 
                 case static_cast<char>(Todo::Interactive::kView):
@@ -175,4 +189,4 @@ void Todo::ModeInteractive() {
         } 
     } while(char_buf != 'q');
 }
-
+*/

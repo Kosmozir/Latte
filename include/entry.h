@@ -21,8 +21,8 @@ class Entry {
         static constexpr std::size_t kMaxRecordSize { kMaxTitleSize + kMaxBodySize + kMaxDateSize };
         void SetUtc();
 
-        void set_title(std::string title) { CopyToArray(this->title_, title); };
-        void set_body(std::string body) { CopyToArray(this->body_, body); };
+        void set_title(std::string title) { CopyToArray(this->title_, title); }
+        void set_body(std::string body) { CopyToArray(this->body_, body); }
         void set_date(std::string date) { CopyToArray(this->date_, date); }
 
         std::array<char, kMaxTitleSize> get_title() const { return this->title_; }

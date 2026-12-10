@@ -18,10 +18,10 @@ target_sources(${PROJECT_NAME}
     PRIVATE
         src/main.cc
         src/entry.cc
-        src/todo.cc
+        src/notebook.cc
 
         include/entry.h
-        include/todo.h
+        include/notebook.h
 )
 target_include_directories(${PROJECT_NAME}
     PRIVATE

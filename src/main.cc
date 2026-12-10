@@ -1,31 +1,43 @@
 #include <iostream>
 
 #include "CLI11.hpp"
-#include "todo.h"
+#include "notebook.h"
 
 int main(int argc, char** argv) {
-    CLI::App app{"Simple command line todo list"};
+    CLI::App app{"Simple command line notes app"};
     argv = app.ensure_utf8(argv);
 
-    Todo todo_list;
-    todo_list.Desearalize();
+    Notebook notebook;
+    notebook.Desearalize();
 
-    app.add_option_function<std::string>("-n,--new", [&todo_list](const std::string& opt) {
-        do{} while(todo_list.NewEntry(opt) == Todo::StatusCode::kRetry);
+    app.add_option_function<std::string>("-n,--new", [&notebook](const std::string& opt) {
+        do{} while(notebook.NewRecord(opt) == Notebook::StatusCode::kRetry);
 
-        todo_list.Serialize();
+        notebook.Serialize();
     }, "Creates a new entry with a specified title")
         ->default_str("Untitled")
         ->expected(0, 1);
+    
+    app.add_option_function<std::size_t>("-d,--delete", [&notebook](const std::size_t& record_loc_opt) {
+        notebook.DeleteRecord(record_loc_opt);
 
+        notebook.Serialize();
+    }, "Deletes an entry with a specified id");
+
+    app.add_option_function<std::size_t>("-v, --view", [&notebook](const std::size_t& record_loc_opt) {
+        notebook.PrintRecord(record_loc_opt);
+    }, "Views an entry with a specified id");
+
+    /*
     app.add_flag("-i,--interactive", [&todo_list](const std::int64_t cli_fl) {
         todo_list.ModeInteractive();
 
         todo_list.Serialize();
     },"Interactive mode to the todo list application");
+    */
 
-    app.add_flag("-s,--simple", [&todo_list](const std::int64_t cli_fl) {
-        todo_list.ViewEntries();
+    app.add_flag("-s,--simple", [&notebook](const std::int64_t cli_fl) {
+        notebook.PrintSimple();
     },"Lists all entries with their respective titles and dates");
 
     CLI11_PARSE(app, argc, argv);
@@ -34,4 +46,4 @@ int main(int argc, char** argv) {
         std::cout << app.help() << std::endl;
 
     return 0;
-}
+} 

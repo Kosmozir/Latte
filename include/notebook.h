@@ -1,5 +1,5 @@
-#ifndef TODO_H
-#define TODO_H
+#ifndef NOTEBOOK_H
+#define NOTEBOOK_H
 
 #include "entry.h"
 
@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <cstdio>
 #include <unistd.h>
+#include <sstream>
 #include <vector>
 
 #include <ftxui/dom/elements.hpp>
@@ -17,7 +18,7 @@
 
 using namespace ftxui;
 
-class Todo {
+class Notebook {
     private:
         const std::filesystem::path kConfigDirectory { std::filesystem::path(std::getenv("HOME")) / ".config/latte" };
         const std::string kSaveFile { this->kConfigDirectory / "notes.dat" };
@@ -25,15 +26,16 @@ class Todo {
         std::vector<Entry> entry_list_ {};
     
     public:
-        Todo();
-
         enum class StatusCode { kOk, kRetry, kFatal };
-        StatusCode NewEntry(std::string entry_title);
-        StatusCode DeleteEntry();
-        void ViewEntries();
+
+        Notebook();
+        StatusCode NewRecord(std::string entry_title);
+        StatusCode DeleteRecord(std::size_t record_loc);
+        void PrintSimple();
+        void PrintRecord(std::size_t record_loc);
         StatusCode Serialize();
         StatusCode Desearalize();
-        void ModeInteractive();
+        //void ModeInteractive();
 };
 
 #endif
