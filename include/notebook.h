@@ -19,23 +19,26 @@
 using namespace ftxui;
 
 class Notebook {
-    private:
-        const std::filesystem::path kConfigDirectory { std::filesystem::path(std::getenv("HOME")) / ".config/latte" };
-        const std::string kSaveFile { this->kConfigDirectory / "notes.dat" };
-        enum class Interactive { kNew = 'n', kDelete = 'd', kView = 'v' };
-        std::vector<Entry> entry_list_ {};
-    
     public:
         enum class StatusCode { kOk, kRetry, kFatal };
 
         Notebook();
         StatusCode NewRecord(std::string entry_title);
         StatusCode DeleteRecord(std::size_t record_loc);
+        StatusCode EditRecord(std::size_t record_loc);
         void PrintSimple();
         void PrintRecord(std::size_t record_loc);
         StatusCode Serialize();
         StatusCode Desearalize();
         //void ModeInteractive();
+
+    private:
+        const std::filesystem::path kConfigDirectory { std::filesystem::path(std::getenv("HOME")) / ".config/latte" };
+        const std::string kSaveFile { this->kConfigDirectory / "notes.dat" };
+        enum class Interactive { kNew = 'n', kDelete = 'd', kView = 'v' };
+        std::vector<Entry> entry_list_ {};
+
+        std::string GetEditorBuffer(std::string str_pipe);
 };
 
 #endif

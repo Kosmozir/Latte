@@ -24,6 +24,12 @@ int main(int argc, char** argv) {
         notebook.Serialize();
     }, "Deletes an entry with a specified id");
 
+    app.add_option_function<std::size_t>("-e,--edit", [&notebook](const std::size_t& record_loc_opt) {
+        notebook.EditRecord(record_loc_opt);
+
+        notebook.Serialize();
+    }, "Edits an entry with a specified id");
+
     app.add_option_function<std::size_t>("-v, --view", [&notebook](const std::size_t& record_loc_opt) {
         notebook.PrintRecord(record_loc_opt);
     }, "Views an entry with a specified id");

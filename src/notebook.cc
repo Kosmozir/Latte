@@ -10,27 +10,42 @@ Notebook::Notebook() {
     }
 }
 
-Notebook::StatusCode Notebook::NewRecord(std::string entry_title = "Untitled") {
-    std::string tmp_fd { "/tmp/.out." + std::to_string(getpid()) };
-    std::string cmd { "/usr/bin/nano " + tmp_fd };
+// Plan to change return type to status code and rewrite logic to better fit it
+std::string Notebook::GetEditorBuffer(std::string str_pipe = "\0") {
+    std::string tmp_file_path { "/tmp/.out." + std::to_string(getpid()) };
+
+    std::ofstream write_fd(tmp_file_path);
+    if(!write_fd)
+        std::cerr << "error: cannot open temporary file for writing to buffer." << std::endl;
+
+    write_fd << str_pipe;
+    write_fd.close();
+
+    std::string cmd { "/bin/nano " + tmp_file_path };
     system(cmd.c_str());
 
-    std::ifstream tmp_read(tmp_fd);
-    if(tmp_read.is_open()) {
-        Entry new_entry;
+    std::string body {};
+
+    std::ifstream read_fd(tmp_file_path);
+    if(read_fd.is_open()) {
         std::string content {};
-        
-        new_entry.set_title(entry_title);
 
-        std::string body { std::istreambuf_iterator<char>(tmp_read), std::istreambuf_iterator<char>() };
-
-        new_entry.set_body(body);
-        this->entry_list_.push_back(new_entry);
-
-        tmp_read.close();
+        body = { std::istreambuf_iterator<char>(read_fd), std::istreambuf_iterator<char>() };
+        read_fd.close();
     }
 
-    unlink(tmp_fd.c_str());
+    unlink(tmp_file_path.c_str());
+
+    return body;
+}
+
+Notebook::StatusCode Notebook::NewRecord(std::string entry_title = "Untitled") {
+    Entry new_entry;
+    new_entry.set_title(entry_title);
+    new_entry.set_body(this->GetEditorBuffer());
+
+    this->entry_list_.push_back(new_entry);
+
     return Notebook::StatusCode::kOk;
 }
 
@@ -51,6 +66,18 @@ Notebook::StatusCode Notebook::DeleteRecord(std::size_t record_loc) {
     catch(const std::out_of_range& e) {
         std::cerr << "Failed to delete, note does not exist." << std::endl;
         return Notebook::StatusCode::kRetry;
+    }
+
+    return Notebook::StatusCode::kOk;
+}
+
+Notebook::StatusCode Notebook::EditRecord(std::size_t record_loc) {
+    try {
+        this->entry_list_.at(record_loc).set_body(this->GetEditorBuffer(this->entry_list_.at(record_loc).get_body().data()));
+    }
+
+    catch(const std::out_of_range& e) {
+        std::cout << "Specified note does not exist." << std::endl;
     }
 
     return Notebook::StatusCode::kOk;
