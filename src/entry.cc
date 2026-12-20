@@ -10,7 +10,7 @@ void Entry::CopyToArray(std::span<char> dest, std::string &src) {
 
 }
 
-void Entry::SetUtc() {
+void Entry::SetDate() {
     try
     {
         const auto now = std::chrono::zoned_time{std::chrono::current_zone(), std::chrono::system_clock::now()};
@@ -23,3 +23,11 @@ void Entry::SetUtc() {
         std::cerr << e.what() << '\n';
     }
 }
+
+ void Entry::SetRawRecord(std::array<char, kMaxTitleSize + kMaxBodySize> raw_record) {
+    char* base_offset { raw_record.begin() };
+    char* body_offset { base_offset + this->kMaxTitleSize };
+
+    std::copy_n(base_offset, this->kMaxTitleSize, this->title_.begin());
+    std::copy_n(body_offset, this->kMaxBodySize, this->body_.begin());
+ }

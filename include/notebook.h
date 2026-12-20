@@ -15,6 +15,9 @@
 #include <ftxui/dom/elements.hpp>
 #include <ftxui/dom/table.hpp>
 #include <ftxui/screen/screen.hpp>
+#include <ftxui/component/app.hpp>
+#include <ftxui/component/component.hpp>
+#include <ftxui/component/screen_interactive.hpp>
 
 using namespace ftxui;
 
@@ -23,22 +26,22 @@ class Notebook {
         enum class StatusCode { kOk, kRetry, kFatal };
 
         Notebook();
-        StatusCode NewRecord(std::string entry_title);
+        Notebook::StatusCode NewRecord(const std::string record_title);
+        Notebook::StatusCode EditRecord(const std::size_t record_loc);
         StatusCode DeleteRecord(std::size_t record_loc);
-        StatusCode EditRecord(std::size_t record_loc);
         void PrintSimple();
         void PrintRecord(std::size_t record_loc);
         StatusCode Serialize();
         StatusCode Desearalize();
-        //void ModeInteractive();
+
+        std::vector<Entry> get_records() { return this->entry_list_; }
 
     private:
         const std::filesystem::path kConfigDirectory { std::filesystem::path(std::getenv("HOME")) / ".config/latte" };
         const std::string kSaveFile { this->kConfigDirectory / "notes.dat" };
-        enum class Interactive { kNew = 'n', kDelete = 'd', kView = 'v' };
         std::vector<Entry> entry_list_ {};
 
-        std::string GetEditorBuffer(std::string str_pipe);
+        std::array<char, Entry::kMaxTitleSize + Entry::kMaxBodySize> GetEditorBuffer(std::string str_pipe);
 };
 
 #endif

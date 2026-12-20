@@ -11,7 +11,7 @@ Notebook::Notebook() {
 }
 
 // Plan to change return type to status code and rewrite logic to better fit it
-std::string Notebook::GetEditorBuffer(std::string str_pipe = "\0") {
+std::array<char, Entry::kMaxTitleSize + Entry::kMaxBodySize> Notebook::GetEditorBuffer(std::string str_pipe = "\0") {
     std::string tmp_file_path { "/tmp/.out." + std::to_string(getpid()) };
 
     std::ofstream write_fd(tmp_file_path);
@@ -22,34 +22,32 @@ std::string Notebook::GetEditorBuffer(std::string str_pipe = "\0") {
     write_fd.close();
 
     std::string cmd { "/bin/nano " + tmp_file_path };
-    system(cmd.c_str());
+    std::system(cmd.c_str());
 
-    std::string body {};
+    std::array<char, Entry::kMaxTitleSize + Entry::kMaxBodySize> record_buf {};
+
+    std::string record_title_buf {};
+    std::string record_body_buf {};
 
     std::ifstream read_fd(tmp_file_path);
     if(read_fd.is_open()) {
-        std::string content {};
+        std::getline(read_fd, record_title_buf);
 
-        body = { std::istreambuf_iterator<char>(read_fd), std::istreambuf_iterator<char>() };
+        record_body_buf = { std::istreambuf_iterator<char>(read_fd), std::istreambuf_iterator<char>() };
         read_fd.close();
     }
 
+    char* base_offset { record_buf.begin() };
+    char* title_offset { base_offset + Entry::kMaxTitleSize };
+
+    std::copy_n(record_title_buf.begin(), Entry::kMaxTitleSize, base_offset);
+    std::copy_n(record_body_buf.begin(), Entry::kMaxBodySize, title_offset);
+
     unlink(tmp_file_path.c_str());
-
-    return body;
+    
+    return record_buf;
 }
 
-Notebook::StatusCode Notebook::NewRecord(std::string entry_title = "Untitled") {
-    Entry new_entry;
-    new_entry.set_title(entry_title);
-    new_entry.set_body(this->GetEditorBuffer());
-
-    this->entry_list_.push_back(new_entry);
-
-    return Notebook::StatusCode::kOk;
-}
-
-// As of now only deletes the first entry of the list
 Notebook::StatusCode Notebook::DeleteRecord(std::size_t record_loc) {
     try {
         if(this->entry_list_.begin() == this->entry_list_.end()) 
@@ -71,13 +69,24 @@ Notebook::StatusCode Notebook::DeleteRecord(std::size_t record_loc) {
     return Notebook::StatusCode::kOk;
 }
 
-Notebook::StatusCode Notebook::EditRecord(std::size_t record_loc) {
-    try {
-        this->entry_list_.at(record_loc).set_body(this->GetEditorBuffer(this->entry_list_.at(record_loc).get_body().data()));
-    }
+Notebook::StatusCode Notebook::NewRecord(const std::string record_title) {
+    Entry new_entry;
+    new_entry.SetRawRecord(this->GetEditorBuffer(record_title));
+    this->entry_list_.push_back(new_entry);
 
+    return Notebook::StatusCode::kOk;
+}
+
+Notebook::StatusCode Notebook::EditRecord(const std::size_t record_loc) {
+    try {
+        const std::string& title = this->entry_list_.at(record_loc).GetTitle().data();
+        const std::string& body = this->entry_list_.at(record_loc).GetBody().data();
+
+        this->entry_list_.at(record_loc).SetRawRecord(this->GetEditorBuffer(std::format("{}\n{}", title, body)));
+    }
     catch(const std::out_of_range& e) {
-        std::cout << "Specified note does not exist." << std::endl;
+        std::cerr << "error: could not find note." << std::endl;
+        return Notebook::StatusCode::kFatal;
     }
 
     return Notebook::StatusCode::kOk;
@@ -92,7 +101,7 @@ void Notebook::PrintSimple() {
     std::vector<std::vector<std::string>> table_data {};
 
     for(std::size_t itr = 0; itr < this->entry_list_.size(); itr++) {
-        table_data.push_back({ this->entry_list_.at(itr).get_title().data(), " ", this->entry_list_.at(itr).get_date().data(), std::to_string(itr) });
+        table_data.push_back({ this->entry_list_.at(itr).GetTitle().data(), " ", this->entry_list_.at(itr).GetDate().data(), std::to_string(itr) });
     }
 
     auto table = Table(table_data);
@@ -109,7 +118,7 @@ void Notebook::PrintSimple() {
 
 void Notebook::PrintRecord(std::size_t record_loc) {
     try {
-        std::cout << this->entry_list_.at(record_loc).get_body().data() << std::endl;
+        std::cout << this->entry_list_.at(record_loc).GetBody().data() << std::endl;
     }
 
     catch(const std::out_of_range& e) {
@@ -134,9 +143,9 @@ Notebook::StatusCode Notebook::Serialize() {
         char* body_offset = base_offset + Entry::kMaxTitleSize;
         char* date_offset = body_offset + Entry::kMaxBodySize;
 
-        std::copy_n(this->entry_list_[it].get_title().begin(), Entry::kMaxTitleSize, base_offset);
-        std::copy_n(this->entry_list_[it].get_body().begin(), Entry::kMaxBodySize, body_offset);
-        std::copy_n(this->entry_list_[it].get_date().begin(), Entry::kMaxDateSize, date_offset);
+        std::copy_n(this->entry_list_[it].GetTitle().begin(), Entry::kMaxTitleSize, base_offset);
+        std::copy_n(this->entry_list_[it].GetBody().begin(), Entry::kMaxBodySize, body_offset);
+        std::copy_n(this->entry_list_[it].GetDate().begin(), Entry::kMaxDateSize, date_offset);
 
         std::copy_n(record_buf.begin(), Entry::kMaxRecordSize, max_record.get() + (it * Entry::kMaxRecordSize));
     }
@@ -176,44 +185,3 @@ Notebook::StatusCode Notebook::Desearalize() {
 
     return Notebook::StatusCode::kOk;
 }
-
-/*
-void Notebook::ModeInteractive() {
-    char char_buf {};
-
-    do {
-        std::cout << "(n = new entry, v = view all, d = delete entry, q = quit): ";
-
-        if(std::cin.get(char_buf)) {
-            int next = std::cin.peek();
-
-            if(next != '\n' && next != EOF) {
-                std::cerr << "Error: Input must be a single character." << std::endl;
-                std::cin.clear();
-                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-            }
-
-            else {
-                std::cin.clear();
-                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-
-                switch (char_buf)
-                {
-                case static_cast<char>(Todo::Interactive::kNew):
-                    while(this->NewEntry() == Todo::StatusCode::kRetry);
-                    break;
-                
-                case static_cast<char>(Todo::Interactive::kDelete):
-                    break;
-
-                case static_cast<char>(Todo::Interactive::kView):
-                    this->ViewEntries();
-                    break;
-                default:
-                    break;
-                }
-            }
-        } 
-    } while(char_buf != 'q');
-}
-*/

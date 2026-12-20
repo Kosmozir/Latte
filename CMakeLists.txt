@@ -19,9 +19,11 @@ target_sources(${PROJECT_NAME}
         src/main.cc
         src/entry.cc
         src/notebook.cc
+        src/interactiveui.cc
 
         include/entry.h
         include/notebook.h
+        include/interactiveui.h
 )
 target_include_directories(${PROJECT_NAME}
     PRIVATE
