@@ -27,7 +27,7 @@ class InteractiveUi {
         Component renderer_ { nullptr };
         
         // ftxui menu
-        const std::vector<std::string> kMenuEntries { "Notes", "New Note", "Quit" };
+        const std::vector<std::string> kMenuEntries { "Notes", "Quit" };
         MenuOption base_menu_options_ { MenuOption::Horizontal() };
 
         int base_menu_selector_ { 0 };
@@ -38,11 +38,6 @@ class InteractiveUi {
         std::vector<std::string> record_titles_ {};
         MenuOption menu_record_options_ { MenuOption() };
         int record_menu_selector_ { 0 };
-
-        // New Entry Components
-        std::string entry_title_ {};
-        Component input_entry_ { nullptr };
-        InputOption entry_input_options_ {};
 
         void InitMenu();
         void UpdateRecordTitles();

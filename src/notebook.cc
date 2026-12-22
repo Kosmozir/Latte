@@ -11,7 +11,7 @@ Notebook::Notebook() {
 }
 
 // Plan to change return type to status code and rewrite logic to better fit it
-std::array<char, Entry::kMaxTitleSize + Entry::kMaxBodySize> Notebook::GetEditorBuffer(std::string str_pipe = "\0") {
+std::pair<std::string, std::string> Notebook::GetEditorBuffer(const std::string& str_pipe) {
     std::string tmp_file_path { "/tmp/.out." + std::to_string(getpid()) };
 
     std::ofstream write_fd(tmp_file_path);
@@ -24,8 +24,6 @@ std::array<char, Entry::kMaxTitleSize + Entry::kMaxBodySize> Notebook::GetEditor
     std::string cmd { "/bin/nano " + tmp_file_path };
     std::system(cmd.c_str());
 
-    std::array<char, Entry::kMaxTitleSize + Entry::kMaxBodySize> record_buf {};
-
     std::string record_title_buf {};
     std::string record_body_buf {};
 
@@ -37,21 +35,21 @@ std::array<char, Entry::kMaxTitleSize + Entry::kMaxBodySize> Notebook::GetEditor
         read_fd.close();
     }
 
-    char* base_offset { record_buf.begin() };
-    char* title_offset { base_offset + Entry::kMaxTitleSize };
-
-    std::copy_n(record_title_buf.begin(), Entry::kMaxTitleSize, base_offset);
-    std::copy_n(record_body_buf.begin(), Entry::kMaxBodySize, title_offset);
-
     unlink(tmp_file_path.c_str());
     
-    return record_buf;
+    return { record_title_buf, record_body_buf };
 }
 
 Notebook::StatusCode Notebook::DeleteRecord(std::size_t record_loc) {
     try {
-        if(this->entry_list_.begin() == this->entry_list_.end()) 
+        if(this->entry_list_.begin() == this->entry_list_.end()) {
             throw std::runtime_error("List is empty, nothing to do.");
+        }
+        
+        if(record_loc >= this->entry_list_.size()) {
+            throw std::runtime_error("error: specified note is out of range.");
+        }
+            
         
         this->entry_list_.erase(this->entry_list_.begin() + record_loc);
     }
@@ -71,7 +69,11 @@ Notebook::StatusCode Notebook::DeleteRecord(std::size_t record_loc) {
 
 Notebook::StatusCode Notebook::NewRecord(const std::string record_title) {
     Entry new_entry;
-    new_entry.SetRawRecord(this->GetEditorBuffer(record_title));
+    auto [new_entry_title, new_entry_body] = this->GetEditorBuffer(record_title);
+
+    new_entry.SetTitle(new_entry_title);
+    new_entry.SetBody(new_entry_body);
+
     this->entry_list_.push_back(new_entry);
 
     return Notebook::StatusCode::kOk;
@@ -79,10 +81,13 @@ Notebook::StatusCode Notebook::NewRecord(const std::string record_title) {
 
 Notebook::StatusCode Notebook::EditRecord(const std::size_t record_loc) {
     try {
-        const std::string& title = this->entry_list_.at(record_loc).GetTitle().data();
-        const std::string& body = this->entry_list_.at(record_loc).GetBody().data();
+        const std::string& current_title = this->entry_list_.at(record_loc).GetTitle().data();
+        const std::string& current_body = this->entry_list_.at(record_loc).GetBody().data();
 
-        this->entry_list_.at(record_loc).SetRawRecord(this->GetEditorBuffer(std::format("{}\n{}", title, body)));
+        auto [edited_title, edited_body] = this->GetEditorBuffer(std::format("{}\n{}", current_title, current_body));
+
+        this->entry_list_.at(record_loc).SetTitle(edited_title);
+        this->entry_list_.at(record_loc).SetBody(edited_body);
     }
     catch(const std::out_of_range& e) {
         std::cerr << "error: could not find note." << std::endl;

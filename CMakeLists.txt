@@ -36,4 +36,4 @@ target_link_libraries(${PROJECT_NAME}
         ftxui::ftxui
 )
 
-add_compile_options(${PROJECT_NAME} PRIVATE -Wall -Werror -Wextra -pedantic)
+target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Werror -Wextra -pedantic)

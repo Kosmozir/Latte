@@ -23,7 +23,6 @@ class Entry {
         void SetBody(std::string body) { CopyToArray(this->body_, body); }
         void SetDate();
         void SetDate(std::string date) { CopyToArray(this->date_, date); }
-        void SetRawRecord(std::array<char, kMaxTitleSize + kMaxBodySize> raw_record);
 
         std::array<char, kMaxTitleSize> GetTitle() const& { return this->title_; }
         std::array<char, kMaxBodySize> GetBody() const& { return this->body_; }

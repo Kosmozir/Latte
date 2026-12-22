@@ -23,11 +23,3 @@ void Entry::SetDate() {
         std::cerr << e.what() << '\n';
     }
 }
-
- void Entry::SetRawRecord(std::array<char, kMaxTitleSize + kMaxBodySize> raw_record) {
-    char* base_offset { raw_record.begin() };
-    char* body_offset { base_offset + this->kMaxTitleSize };
-
-    std::copy_n(base_offset, this->kMaxTitleSize, this->title_.begin());
-    std::copy_n(body_offset, this->kMaxBodySize, this->body_.begin());
- }

@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <unistd.h>
 #include <sstream>
+#include <utility>
 #include <vector>
 
 #include <ftxui/dom/elements.hpp>
@@ -19,6 +20,7 @@
 #include <ftxui/component/component.hpp>
 #include <ftxui/component/screen_interactive.hpp>
 
+
 using namespace ftxui;
 
 class Notebook {
@@ -26,7 +28,7 @@ class Notebook {
         enum class StatusCode { kOk, kRetry, kFatal };
 
         Notebook();
-        Notebook::StatusCode NewRecord(const std::string record_title);
+        Notebook::StatusCode NewRecord(const std::string record_title = "Untitled");
         Notebook::StatusCode EditRecord(const std::size_t record_loc);
         StatusCode DeleteRecord(std::size_t record_loc);
         void PrintSimple();
@@ -41,7 +43,7 @@ class Notebook {
         const std::string kSaveFile { this->kConfigDirectory / "notes.dat" };
         std::vector<Entry> entry_list_ {};
 
-        std::array<char, Entry::kMaxTitleSize + Entry::kMaxBodySize> GetEditorBuffer(std::string str_pipe);
+        std::pair<std::string, std::string> GetEditorBuffer(const std::string& str_pipe);
 };
 
 #endif

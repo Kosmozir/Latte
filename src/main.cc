@@ -12,7 +12,7 @@ int main(int argc, char** argv) {
     notebook.Desearalize();
 
     app.add_option_function<std::string>("-n,--new", [&notebook](const std::string& record_title_opt) {
-        do{} while(notebook.NewRecord(record_title_opt) == Notebook::StatusCode::kRetry);
+        notebook.NewRecord(record_title_opt);
 
         notebook.Serialize();
     }, "Creates a new entry with a specified title")
@@ -26,6 +26,7 @@ int main(int argc, char** argv) {
     }, "Deletes an entry with a specified id");
 
     app.add_option_function<std::size_t>("-e,--edit", [&notebook](const std::size_t& record_loc_opt) {
+        notebook.EditRecord(record_loc_opt);
 
         notebook.Serialize();
     }, "Edits an entry with a specified id");
@@ -35,7 +36,8 @@ int main(int argc, char** argv) {
     }, "Views an entry with a specified id");
 
     app.add_flag("-s,--simple", [&notebook](const std::int64_t cli_fl) {
-        notebook.PrintSimple();
+        if(cli_fl)
+            notebook.PrintSimple();
     },"Lists all entries with their respective titles and dates");
 
     CLI11_PARSE(app, argc, argv);

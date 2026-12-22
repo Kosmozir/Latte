@@ -6,7 +6,13 @@ InteractiveUi::InteractiveUi(Notebook& notebook): notebook_(notebook) {
 
     this->menu_record_options_.on_enter = [&] {
         this->screen_.WithRestoredIO([&] {
-            this->notebook_.EditRecord(this->record_menu_selector_);
+            if(static_cast<std::size_t>(this->record_menu_selector_) == this->notebook_.get_records().size()) {
+                this->notebook_.NewRecord("Untitled");
+            }
+            else {
+                this->notebook_.EditRecord(this->record_menu_selector_);
+            }
+
             this->UpdateRecordTitles();
         })();
     };
@@ -22,13 +28,6 @@ InteractiveUi::InteractiveUi(Notebook& notebook): notebook_(notebook) {
     };
     this->records_menu_ = Menu(&this->record_titles_, &this->record_menu_selector_, this->menu_record_options_);
 
-    this->entry_input_options_.multiline = false;
-    this->entry_input_options_.on_enter = [&] {
-        this->notebook_.NewRecord(this->entry_title_);
-        this->UpdateRecordTitles();
-    };
-    this->input_entry_ = Input(&this->entry_title_, this->entry_input_options_);
-
     this->tabs_ = Container::Tab({
         Renderer(this->records_menu_, [&] {
             return hbox({
@@ -37,19 +36,10 @@ InteractiveUi::InteractiveUi(Notebook& notebook): notebook_(notebook) {
                     emptyElement() | size(WIDTH, EQUAL, 5)
                 }) | borderLight,
                 vbox({
-                    hflow(paragraph(std::format("{}\n{}", this->notebook_.get_records().at(record_menu_selector_).GetTitle().data(), this->notebook_.get_records().at(record_menu_selector_).GetBody().data())) | flex),
+                    hflow(paragraph((static_cast<std::size_t>(this->record_menu_selector_) == this->notebook_.get_records().size() ? "Add a note": std::format("{}\n{}", this->notebook_.get_records().at(record_menu_selector_).GetTitle().data(), this->notebook_.get_records().at(record_menu_selector_).GetBody().data())))) | flex,
                 }) | borderLight | flex,
             }) | flex;
         }),
-
-        Renderer(this->input_entry_, [&] {
-            return vbox({
-                hbox({
-                    text("Title:"),
-                    this->input_entry_->Render(),
-                }),
-            });
-        })
     }, &this->base_tab_selector_);
 
     this->container_ = Container::Vertical({
@@ -80,7 +70,7 @@ void InteractiveUi::InitMenu() {
         case 0:
             this->UpdateRecordTitles();
             break;
-        case 2:
+        case 1:
             this->screen_.Exit();
             break;
         
@@ -98,4 +88,6 @@ void InteractiveUi::UpdateRecordTitles() {
     for(Entry entry: this->notebook_.get_records()) {
         this->record_titles_.push_back(entry.GetTitle().data());
     }
+
+    this->record_titles_.push_back("New Note [+]");
 }
