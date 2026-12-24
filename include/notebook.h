@@ -36,7 +36,7 @@ class Notebook {
         StatusCode Serialize();
         StatusCode Desearalize();
 
-        std::vector<Entry> get_records() { return this->entry_list_; }
+        const std::vector<Entry>& GetRecords() const { return this->entry_list_; }
 
     private:
         const std::filesystem::path kConfigDirectory { std::filesystem::path(std::getenv("HOME")) / ".config/latte" };

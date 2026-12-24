@@ -6,7 +6,7 @@ InteractiveUi::InteractiveUi(Notebook& notebook): notebook_(notebook) {
 
     this->menu_record_options_.on_enter = [&] {
         this->screen_.WithRestoredIO([&] {
-            if(static_cast<std::size_t>(this->record_menu_selector_) == this->notebook_.get_records().size()) {
+            if(static_cast<std::size_t>(this->record_menu_selector_) == this->notebook_.GetRecords().size()) {
                 this->notebook_.NewRecord("Untitled");
             }
             else {
@@ -36,7 +36,7 @@ InteractiveUi::InteractiveUi(Notebook& notebook): notebook_(notebook) {
                     emptyElement() | size(WIDTH, EQUAL, 5)
                 }) | borderLight,
                 vbox({
-                    hflow(paragraph((static_cast<std::size_t>(this->record_menu_selector_) == this->notebook_.get_records().size() ? "Add a note": std::format("{}\n{}", this->notebook_.get_records().at(record_menu_selector_).GetTitle().data(), this->notebook_.get_records().at(record_menu_selector_).GetBody().data())))) | flex,
+                    hflow(paragraph((static_cast<std::size_t>(this->record_menu_selector_) == this->notebook_.GetRecords().size() ? "Add a note": std::format("{}\n{}\nCreated at: {}", this->notebook_.GetRecords().at(record_menu_selector_).GetTitle().data(), this->notebook_.GetRecords().at(record_menu_selector_).GetBody().data(), this->notebook_.GetRecords().at(record_menu_selector_).GetDate().data())))) | flex,
                 }) | borderLight | flex,
             }) | flex;
         }),
@@ -85,7 +85,7 @@ void InteractiveUi::InitMenu() {
 void InteractiveUi::UpdateRecordTitles() {
     this->record_titles_.clear();
     
-    for(Entry entry: this->notebook_.get_records()) {
+    for(const Entry& entry: this->notebook_.GetRecords()) {
         this->record_titles_.push_back(entry.GetTitle().data());
     }
 

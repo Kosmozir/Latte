@@ -12,7 +12,9 @@ Notebook::Notebook() {
 
 // Plan to change return type to status code and rewrite logic to better fit it
 std::pair<std::string, std::string> Notebook::GetEditorBuffer(const std::string& str_pipe) {
-    std::string tmp_file_path { "/tmp/.out." + std::to_string(getpid()) };
+    char tmp_file_path[] { "/tmp/.out.XXXXXX" };
+    int fd { mkstemp(tmp_file_path) };
+    close(fd);
 
     std::ofstream write_fd(tmp_file_path);
     if(!write_fd)
@@ -21,7 +23,7 @@ std::pair<std::string, std::string> Notebook::GetEditorBuffer(const std::string&
     write_fd << str_pipe;
     write_fd.close();
 
-    std::string cmd { "/bin/nano " + tmp_file_path };
+    std::string cmd { "/bin/nano " + std::string(tmp_file_path) };
     std::system(cmd.c_str());
 
     std::string record_title_buf {};
@@ -35,7 +37,7 @@ std::pair<std::string, std::string> Notebook::GetEditorBuffer(const std::string&
         read_fd.close();
     }
 
-    unlink(tmp_file_path.c_str());
+    unlink(tmp_file_path);
     
     return { record_title_buf, record_body_buf };
 }
@@ -71,10 +73,16 @@ Notebook::StatusCode Notebook::NewRecord(const std::string record_title) {
     Entry new_entry;
     auto [new_entry_title, new_entry_body] = this->GetEditorBuffer(record_title);
 
-    new_entry.SetTitle(new_entry_title);
-    new_entry.SetBody(new_entry_body);
+    try {
+        new_entry.SetTitle(new_entry_title);
+        new_entry.SetBody(new_entry_body);
 
-    this->entry_list_.push_back(new_entry);
+        this->entry_list_.push_back(new_entry);
+    }
+    catch(const std::runtime_error& e) {
+        std::cerr << "error: could not make a new note, too large." << std::endl;
+        return Notebook::StatusCode::kFatal;
+    }
 
     return Notebook::StatusCode::kOk;
 }
@@ -91,6 +99,11 @@ Notebook::StatusCode Notebook::EditRecord(const std::size_t record_loc) {
     }
     catch(const std::out_of_range& e) {
         std::cerr << "error: could not find note." << std::endl;
+        return Notebook::StatusCode::kFatal;
+    }
+
+    catch(const std::runtime_error& e) {
+        std::cerr << "error: could not edit note, too large." << std::endl;
         return Notebook::StatusCode::kFatal;
     }
 
@@ -133,6 +146,13 @@ void Notebook::PrintRecord(std::size_t record_loc) {
 
 Notebook::StatusCode Notebook::Serialize() {
     std::ofstream file(this->kSaveFile, std::ios::binary);
+
+    std::filesystem::permissions(
+        this->kSaveFile,
+        std::filesystem::perms::owner_read | std::filesystem::perms::owner_write,
+        std::filesystem::perm_options::replace
+    );
+
     if(!file.is_open()) {
         std::cerr << "error: failed to open file for writing." << std::endl;
         return Notebook::StatusCode::kFatal;
